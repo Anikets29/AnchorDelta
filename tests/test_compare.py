@@ -28,6 +28,19 @@ class CompareTests(unittest.TestCase):
         write(self.after, after)
         return compare(self.before, self.after)
 
+    def test_renamed_heading_breaks_a_deeply_nested_contents_link(self):
+        index = {"README.md": "- Guide\n  - Build\n    - [Modes](build.md#build_modes)"}
+        result = self.check(
+            {**index, "build.md": "## build_modes"},
+            {**index, "build.md": "## Build modes"},
+        )
+        self.assertEqual(result["new"], [{
+            "source": "README.md", "line": 3, "destination": "build.md#build_modes",
+            "reason": "missing-fragment", "source_unchanged": True,
+            "suggestion": "build.md#build-modes",
+        }])
+        self.assertEqual(result["summary"]["after_links"], 1)
+
     def test_target_only_edits_break_two_links_in_an_untouched_page(self):
         links = {"how/start.md": "[a](../api.md#flags)\n[b](/install.md#steps)"}
         result = self.check(

@@ -19,6 +19,51 @@ class MarkdownTests(unittest.TestCase):
         doc = parse("[![record](dot.svg)](recorder.md)")
         self.assertEqual(doc.links, (Link(1, "dot.svg"), Link(1, "recorder.md")))
 
+    def test_nested_contents_keep_original_line_numbers(self):
+        doc = parse(
+            "- Guide\n  - Install\n    - [Windows](#windows)\n"
+            "  - Build\n    - [Linux](#linux)\n- [Overview](#overview)"
+        )
+        self.assertEqual(doc.links, (
+            Link(3, "#windows"), Link(5, "#linux"), Link(6, "#overview"),
+        ))
+
+    def test_ordered_lists_use_marker_width_and_preserve_references(self):
+        doc = parse("10. Guide\n    + Details\n      1) [read][doc]\n\n[doc]: guide.md")
+        self.assertEqual(doc.links, (Link(3, "guide.md", 5),))
+
+    def test_lists_and_indented_code_have_separate_margins(self):
+        doc = parse(
+            "    - [standalone code](a)\n\n- Guide\n\n      - [list code](b)\n"
+            "  - Child\n    See [real](c)\n\n        [code](d)\n"
+            "After list\n\n    - [standalone code](e)\n"
+        )
+        self.assertEqual(doc.links, (Link(7, "c"),))
+
+    def test_list_fence_does_not_consume_the_following_list_item(self):
+        doc = parse("- Guide\n  - ~~~md\n    [hidden](x)\n    ~~~\n  - [visible](y)")
+        self.assertEqual(doc.links, (Link(5, "y"),))
+
+    def test_top_level_fence_ignores_fake_list_markers(self):
+        doc = parse("~~~\n- One\n  - Two\n~~~\n\n    - [code](a)\n[real](b)")
+        self.assertEqual(doc.links, (Link(7, "b"),))
+
+    def test_tab_stops_and_padding_after_markers(self):
+        doc = parse("-\tMain\n\t- [nested](a)\n-     [code](b)\n- [visible](c)")
+        self.assertEqual(doc.links, (Link(2, "a"), Link(4, "c")))
+
+    def test_quoted_list_does_not_leak_into_top_level_code(self):
+        doc = parse("> - Main\n>   - Child\n>     - [link](a)\n\n    - [code](b)")
+        self.assertEqual(doc.links, (Link(3, "a"),))
+
+    def test_unclosed_fence_ends_on_leaving_the_list(self):
+        doc = parse("- ~~~\n  [code](x)\n\n[next paragraph](y)")
+        self.assertEqual(doc.links, (Link(4, "y"),))
+
+    def test_horizontal_rule_does_not_open_a_list(self):
+        doc = parse("* * *\n\n    [code](x)\n\n- - -\n\n    [code](y)")
+        self.assertEqual(doc.links, ())
+
     def test_reference_uses_preserve_both_line_numbers(self):
         doc = parse(
             "[first][A B]\n[A   b][]\n[a b]\n[unknown]\n\n"

@@ -5,6 +5,10 @@ never touched. AnchorDelta compares two directories and fails CI only for
 regressions. Python 3.10+ is all it needs. The checker runs offline, reads both
 trees in full and writes its report to standard output.
 
+A [replay of a real heading change](docs/replay.md) caught three broken links
+in three untouched files. It also exposed two nested links the scanner had
+skipped. The write-up includes the exact revisions and a way to repeat the check.
+
 ## Try it
 
 From the project directory, run the bundled example.
@@ -60,6 +64,15 @@ or unreadable Markdown is an input error, so a bad checkout cannot silently pass
 The [pull request example](examples/pull-request.yml) shows a CI gate that runs
 the trusted base copy of AnchorDelta. The workflow comments cover setup.
 
+## Try a real change
+
+If you have a documentation edit in progress, compare its base and proposed
+trees. Did the result match what you expected?
+[Share feedback](https://github.com/Anikets29/AnchorDelta/issues/new) about a
+missed link, a false alarm or a useful catch. Include the smallest example you
+can share, the expected result and the actual diagnostic. Remove private paths
+and query strings first. The CLI sends no usage data.
+
 ## What counts as new?
 
 For each broken link in the after tree, AnchorDelta consumes one old failure
@@ -79,8 +92,9 @@ can change. Invalid and out-of-root links match by literal destination.
 ## Resolution rules and limits
 
 - Reads UTF-8 `.md` and `.markdown` files, including a UTF-8 BOM. Checks
-  single-line inline links, images and defined reference links. Skips common
-  fenced and indented code, same-line code spans and HTML comments.
+  single-line inline links, images and defined reference links, including in
+  nested bullet and numbered lists. Skips common fenced and indented code,
+  same-line code spans and HTML comments.
 - Relative links start at the source directory. A leading `/` starts at the
   supplied root. Empty paths refer to the current page. Paths use `/`, exact
   case on all systems and one round of UTF-8 percent decoding. Queries are

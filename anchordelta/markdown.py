@@ -22,6 +22,8 @@ class Document:
 
 
 _FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)")
+_LIST_MARKER = re.compile(r"(?:[-+*]|[0-9]{1,9}[.)])([ \t]+)(?=\S)")
+_RULE = re.compile(r"(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,})")
 _CODE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
 _ATX = re.compile(r"^ {0,3}#{1,6}(?=[ \t]|$)(.*)")
 _DEFINITION = re.compile(r"^ {0,3}\[([^\[\]]+)\]:[ \t]*(.*)")
@@ -37,24 +39,58 @@ def decode_destination(raw: str) -> str:
     return _ENTITY.sub(lambda match: unescape(match[0]), _ESCAPES.sub(r"\1", raw))
 
 
+def _list_content(body: str, indent: int, margins: list[int]) -> str:
+    """Measure indented code relative to the current list item's text column."""
+    if not body:
+        return ""
+    while indent < margins[-1]:
+        margins.pop()
+    extra = indent - margins[-1]
+    if extra >= 4:
+        return ""
+    marker = _LIST_MARKER.match(body)
+    if not marker or _RULE.fullmatch(body):
+        return " " * extra + body
+
+    # A tab advances to the next multiple of four, including the marker.
+    column = indent + marker.start(1)
+    start = column % 4
+    padding = len((" " * start + marker[1]).expandtabs(4)) - start
+    if padding > 4:
+        margins.append(column + 1)
+        return ""  # The item starts with indented code.
+    margins.append(column + padding)
+    return body[marker.end():]
+
+
 def _lines(text: str) -> Iterator[tuple[int, str]]:
     """Keep physical line numbers even when entire blocks are skipped."""
     fence = ""
     comment = False
+    margins = [0]
+    quote_depth = 0
     for number, raw in enumerate(text.split("\n"), 1):
         line = re.sub(r"^(?: {0,3}>[ \t]?)+", "", raw)
+        depth = raw[:len(raw) - len(line)].count(">")
+        body = line.lstrip(" \t")
+        indent = len(line[:len(line) - len(body)].expandtabs(4))
         if fence:
-            tail = line.lstrip(" ")
-            if (len(line) - len(tail) <= 3 and tail.startswith(fence)
-                    and not tail.rstrip(" \t").strip(fence[0])):
+            # A fence ends with its container even if no closing run was written.
+            if depth < quote_depth or (body and indent < margins[-1]):
                 fence = ""
-            continue
+            else:
+                if (depth == quote_depth and indent - margins[-1] <= 3
+                        and body.startswith(fence) and not body.rstrip(" \t").strip(fence[0])):
+                    fence = ""
+                continue
+        if depth != quote_depth:
+            margins = [0]
+            quote_depth = depth
         if not comment:
+            line = _list_content(body, indent, margins)
             match = _FENCE.match(line)
             if match and not (match[1][0] == "`" and "`" in match[2]):
                 fence = match[1]
-                continue
-            if line.startswith(("    ", "\t")):
                 continue
 
         # Keep code text for heading IDs, but hide its Markdown delimiters.
