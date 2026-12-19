@@ -1,0 +1,27 @@
+# Example for a repository with docs/ at its root.
+# First commit AnchorDelta's __main__.py, anchordelta/ and LICENSE under
+# tools/AnchorDelta/ on the base branch. Then copy this file into
+# .github/workflows/. Adjust both docs paths together if needed.
+name: Check Markdown links
+"on": pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the trusted base
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: Check out the proposed merge
+        uses: actions/checkout@v6
+        with:
+          path: proposed
+          persist-credentials: false
+      - name: Fail on newly broken links
+        run: python3 -I -B base/tools/AnchorDelta base/docs proposed/docs

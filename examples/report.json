@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "summary": {
+    "before_pages": 3,
+    "after_pages": 3,
+    "before_links": 5,
+    "after_links": 5,
+    "new": 2,
+    "existing": 1,
+    "cleared": 1
+  },
+  "new": [
+    {
+      "source": "README.md",
+      "line": 5,
+      "destination": "guides/setup.md#pairing",
+      "reason": "missing-file",
+      "source_unchanged": true,
+      "suggestion": "guides/recorder.md#pairing"
+    },
+    {
+      "source": "README.md",
+      "line": 6,
+      "destination": "guides/sync.md#upload-interval",
+      "reason": "missing-fragment",
+      "source_unchanged": true,
+      "suggestion": "guides/sync.md#default-upload-interval"
+    }
+  ],
+  "existing": [
+    {
+      "source": "README.md",
+      "line": 7,
+      "destination": "guides/archive.md",
+      "reason": "missing-file",
+      "source_unchanged": true,
+      "definition_line": 9
+    }
+  ]
+}
